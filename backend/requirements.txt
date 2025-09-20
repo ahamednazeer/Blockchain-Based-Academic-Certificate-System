@@ -1,0 +1,16 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+web3==6.15.1
+pydantic==2.5.0
+sqlalchemy==2.0.23
+aiosqlite==0.19.0
+python-multipart==0.0.6
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+requests==2.31.0
+pinata==0.0.1  # For IPFS via Pinata
+qrcode[pil]==7.4.2
+pandas==2.1.4  # For CSV handling
+py-solc-x==2.0.4 # For Solidity compilation
+pytest==7.4.3  # For testing
+httpx==0.24.1  # For FastAPI TestClient
