@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+</head>
+<body>
+    <h1>Direct API Test</h1>
+    <button onclick="testAPI()">Test Certificate API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                // First login
+                console.log('🔐 Logging in...');
+                const loginResponse = await fetch('http://localhost:8000/admins/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'password123'
+                    })
+                });
+                
+                const loginData = await loginResponse.json();
+                console.log('✅ Login successful:', loginData);
+                
+                // Then issue certificate
+                console.log('📜 Issuing certificate...');
+                const certResponse = await fetch('http://localhost:8000/certificates/issue', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${loginData.access_token}`
+                    },
+                    body: JSON.stringify({
+                        student_name: 'Test Student',
+                        student_id: '12345',
+                        degree: 'Computer Science',
+                        year: '2024',
+                        student_wallet: '0x1234567890123456789012345678901234567890',
+                        ipfs_hash: 'QmTestHash123'
+                    })
+                });
+                
+                const certData = await certResponse.json();
+                console.log('✅ Certificate issued:', certData);
+                
+                resultDiv.innerHTML = `
+                    <h2>Success!</h2>
+                    <p>Certificate ID: ${certData.id}</p>
+                    <p>Transaction: ${certData.blockchain_tx}</p>
+                `;
+                
+            } catch (error) {
+                console.error('❌ Error:', error);
+                resultDiv.innerHTML = `<h2>Error:</h2><p>${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

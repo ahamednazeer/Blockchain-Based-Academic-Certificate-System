@@ -1,94 +1,158 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import axios from 'axios';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { authUtils } from './utils/auth';
+import AdminLayout from './components/AdminLayout';
+import Dashboard from './components/Dashboard';
+import IssueCertificate from './components/IssueCertificate';
+import BulkUpload from './components/BulkUpload';
+import RevokeCertificate from './components/RevokeCertificate';
+import TransactionHistory from './components/TransactionHistory';
+import UserManagement from './components/UserManagement';
+import StudentLayout from './components/StudentLayout';
+import StudentDashboard from './components/StudentDashboard';
+import StudentCertificates from './components/StudentCertificates';
+import StudentProfile from './components/StudentProfile';
+import Login from './components/Login';
+import StudentLogin from './components/StudentLogin';
+import EmployerVerify from './components/EmployerVerify';
+import LandingPage from './components/LandingPage';
 import Verify from './Verify';
 import './App.css';
 
-function AdminDashboard() {
-  const [dashboard, setDashboard] = useState({});
-  const [certificates, setCertificates] = useState([]);
-  const [transactions, setTransactions] = useState([]);
+// Create a professional theme
+const theme = createTheme({
+  palette: {
+    primary: {
+      main: '#667eea',
+      dark: '#5a67d8',
+      light: '#7c8aed',
+    },
+    secondary: {
+      main: '#764ba2',
+    },
+    background: {
+      default: '#f8fafc',
+      paper: '#ffffff',
+    },
+    text: {
+      primary: '#2d3748',
+      secondary: '#718096',
+    },
+  },
+  typography: {
+    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    h4: {
+      fontWeight: 700,
+    },
+    h6: {
+      fontWeight: 600,
+    },
+  },
+  shape: {
+    borderRadius: 12,
+  },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          textTransform: 'none',
+          fontWeight: 600,
+          borderRadius: 8,
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+          borderRadius: 12,
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+        },
+      },
+    },
+  },
+});
 
-  useEffect(() => {
-    fetchDashboard();
-    fetchCertificates();
-    fetchTransactions();
-  }, []);
+// Protected Route Component for Admin
+function ProtectedAdminRoute({ children }) {
+  if (!authUtils.isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
+  const user = authUtils.getCurrentUser();
+  if (user && user.user_type !== 'admin') {
+    return <Navigate to="/student/dashboard" replace />;
+  }
+  return children;
+}
 
-  const fetchDashboard = async () => {
-    try {
-      const response = await axios.get('http://localhost:8000/certificates/dashboard', {
-        auth: { username: 'admin', password: 'password' } // Mock auth
-      });
-      setDashboard(response.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchCertificates = async () => {
-    try {
-      const response = await axios.get('http://localhost:8000/certificates/', {
-        auth: { username: 'admin', password: 'password' }
-      });
-      setCertificates(response.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchTransactions = async () => {
-    try {
-      const response = await axios.get('http://localhost:8000/transactions/', {
-        auth: { username: 'admin', password: 'password' }
-      });
-      setTransactions(response.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  return (
-    <div className="App">
-      <h1>Admin Dashboard</h1>
-      <div>
-        <h2>Statistics</h2>
-        <p>Issued: {dashboard.issued}</p>
-        <p>Revoked: {dashboard.revoked}</p>
-        <p>Pending: {dashboard.pending}</p>
-      </div>
-      <div>
-        <h2>Certificates</h2>
-        <ul>
-          {certificates.map(cert => (
-            <li key={cert.id}>
-              {cert.student_name} - {cert.status}
-              <br />
-              <a href={`/verify/${cert.id}`}>Verify</a>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <h2>Transactions</h2>
-        <ul>
-          {transactions.map(tx => (
-            <li key={tx.id}>{tx.type} - {tx.tx_hash}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
+// Protected Route Component for Student
+function ProtectedStudentRoute({ children }) {
+  if (!authUtils.isAuthenticated()) {
+    return <Navigate to="/student/login" replace />;
+  }
+  const user = authUtils.getCurrentUser();
+  if (user && user.user_type !== 'student') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  return children;
 }
 
 function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<AdminDashboard />} />
-        <Route path="/verify/:certId" element={<Verify />} />
-      </Routes>
-    </Router>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Router>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/student/login" element={<StudentLogin />} />
+          <Route path="/verify/:certId" element={<Verify />} />
+          <Route path="/employer/verify" element={<EmployerVerify />} />
+          
+          {/* Protected Admin Routes */}
+          <Route path="/admin/*" element={
+            <ProtectedAdminRoute>
+              <AdminLayout>
+                <Routes>
+                  <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="issue" element={<IssueCertificate />} />
+                  <Route path="bulk-upload" element={<BulkUpload />} />
+                  <Route path="revoke" element={<RevokeCertificate />} />
+                  <Route path="transactions" element={<TransactionHistory />} />
+                  <Route path="users" element={<UserManagement />} />
+                  <Route path="" element={<Navigate to="dashboard" replace />} />
+                </Routes>
+              </AdminLayout>
+            </ProtectedAdminRoute>
+          } />
+          
+          {/* Protected Student Routes */}
+          <Route path="/student/*" element={
+            <ProtectedStudentRoute>
+              <StudentLayout>
+                <Routes>
+                  <Route path="dashboard" element={<StudentDashboard />} />
+                  <Route path="certificates" element={<StudentCertificates />} />
+                  <Route path="profile" element={<StudentProfile />} />
+                  <Route path="" element={<Navigate to="dashboard" replace />} />
+                </Routes>
+              </StudentLayout>
+            </ProtectedStudentRoute>
+          } />
+          
+          {/* Default route */}
+          <Route path="/" element={<LandingPage />} />
+        </Routes>
+      </Router>
+    </ThemeProvider>
   );
 }
 
